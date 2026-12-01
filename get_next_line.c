@@ -6,7 +6,7 @@
 /*   By: mbendaou <mbendaou@student.1337.ma>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/21 10:11:05 by mbendaou          #+#    #+#             */
-/*   Updated: 2026/11/24 20:25:16 by mbendaou         ###   ########.fr       */
+/*   Updated: 2026/11/28 22:23:27 by mbendaou         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,7 @@ int	fill_stash(int fd, t_list **stash1)
 	t_list	*last;
 	ssize_t	n;
 
-	buf = malloc(BUFFER_SIZE + 1);
+	buf = malloc((size_t)BUFFER_SIZE + 1);
 	if (buf == NULL)
 		return (-1);
 	n = 1;
@@ -32,12 +32,11 @@ int	fill_stash(int fd, t_list **stash1)
 			last = ft_lst_new(buf);
 			if (last == NULL)
 				n = -1;
-			ft_add_back(stash1, last);
+			else
+				ft_add_back(stash1, last);
 		}
 	}
 	free(buf);
-	if (n < 0)
-		ft_clear(stash1);
 	return (n);
 }
 
@@ -126,11 +125,16 @@ char	*get_next_line(int fd)
 {
 	static t_list	*stash;
 	char			*line;
+	int				n;
 
 	if (fd < 0 || BUFFER_SIZE <= 0)
 		return (NULL);
-	if (fill_stash(fd, &stash) == -1)
+	n = fill_stash(fd, &stash);
+	if (n < 0)
+	{
+		ft_clear(&stash);
 		return (NULL);
+	}
 	if (stash == NULL)
 		return (NULL);
 	line = before_newline(stash);

@@ -6,7 +6,7 @@
 /*   By: mbendaou <mbendaou@student.1337.ma>        +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/11/21 10:11:05 by mbendaou          #+#    #+#             */
-/*   Updated: 2026/11/25 13:28:39 by mbendaou         ###   ########.fr       */
+/*   Updated: 2026/11/28 22:25:48 by mbendaou         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -18,7 +18,7 @@ int	fill_stash(int fd, t_list **stash1)
 	t_list	*last;
 	ssize_t	n;
 
-	buf = malloc(BUFFER_SIZE + 1);
+	buf = malloc((size_t)BUFFER_SIZE + 1);
 	if (buf == NULL)
 		return (-1);
 	n = 1;
@@ -32,12 +32,11 @@ int	fill_stash(int fd, t_list **stash1)
 			last = ft_lst_new(buf);
 			if (last == NULL)
 				n = -1;
-			ft_add_back(stash1, last);
+			else
+				ft_add_back(stash1, last);
 		}
 	}
 	free(buf);
-	if (n < 0)
-		ft_clear(stash1);
 	return (n);
 }
 
@@ -126,11 +125,16 @@ char	*get_next_line(int fd)
 {
 	static t_list	*stash[1048576];
 	char			*line;
+	int				n;
 
 	if (fd < 0 || fd >= 1048576 || BUFFER_SIZE <= 0)
 		return (NULL);
-	if (fill_stash(fd, &stash[fd]) == -1)
+	n = fill_stash(fd, &stash[fd]);
+	if (n < 0)
+	{
+		ft_clear(&stash[fd]);
 		return (NULL);
+	}
 	if (stash[fd] == NULL)
 		return (NULL);
 	line = before_newline(stash[fd]);

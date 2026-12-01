@@ -111,13 +111,13 @@ A call to `get_next_line(fd)` follows these steps:
 
 2. **Fill the stash**
 
-   `fill_stash()` reads data from the file descriptor until a newline is found in the stash, the end of the file is reached, or an error occurs.
+   `fill_stash()` starts with the first node of the stash, if one exists. It reads data from the file descriptor while the node pointed to by `last` does not contain a newline.
 
-   Each successful `read()` result is stored in a new node.
+After each successful `read()`, the buffer is null-terminated, copied into a new node, and appended to the stash. The `last` pointer is then updated to point to the newly created node.
 
-   The read buffer is null-terminated after the number of bytes actually read.
+The function stops when the node pointed to by `last` contains a newline, the end of the file is reached, or an error occurs.
 
-   If `read()` returns `-1`, the stash is freed and the function returns an error.
+It returns the result of the last `read()`: a positive value if data was read, `0` at the end of the file, and `-1` if `read()` or a memory allocation fails. When it returns `-1`, `get_next_line()` frees the whole stash and returns `NULL`.
 
 3. **Extract the line**
 
@@ -137,15 +137,17 @@ A call to `get_next_line(fd)` follows these steps:
 
    The extracted line is returned to the caller.
 
-### Why does `fill_stash()` check the last node?
+### Why does `fill_stash()` check the node pointed to by `last`?
 
-The implementation checks the last node of the stash for a newline before performing another `read()`.
+The `last` pointer is used to check whether the current node contains a newline before performing another `read()`.
 
-When a new chunk is added, it is checked for a newline. Therefore, if the last node contains a newline, the function already has enough data to return the next line.
+At the beginning, `last` points to the first node of the existing stash. After a successful `read()`, it points to the newly created node.
 
-This prevents unnecessary calls to `read()` when a complete line is already available in memory.
+When the newly read chunk contains a newline, the function stops reading because it has enough data to extract a line.
 
-It is especially important when reading from standard input, where an unnecessary `read()` could block and wait for more input.
+This helps avoid unnecessary calls to `read()` when the newly read chunk already contains a complete line.
+
+However, the current implementation checks only the node pointed to by `last`, not every node in the stash. Therefore, it does not always guarantee that no additional `read()` will occur when a newline is already present in another node.
 
 ### Example
 
@@ -189,7 +191,7 @@ Trade-offs:
 ## Error Handling and Memory Management
 
 - If `read()` returns `-1`, the stash is freed and `NULL` is returned.
-- If a memory allocation fails, allocated memory is released before returning.
+- If an allocation fails in fill_stash() or before_newline(), the stash is cleared and NULL is returned.
 - The read buffer is allocated dynamically using `malloc()`.
 - The read buffer is freed after `fill_stash()` finishes.
 - Every returned line must be freed by the caller.
@@ -274,4 +276,3 @@ The implementation was developed through personal practice, debugging, and testi
 
 mbendaou
 
-42 Network
